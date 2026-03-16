@@ -1,5 +1,5 @@
 # Stream Idea
-Create a clone of (Infinite Craft)[https://neal.fun/infinite-craft/] using Gemini and DigitalOcean's Gradient AI that focuses on combining programming and technology terms to make other programming terms!
+Create a clone of [Infinite Craft](https://neal.fun/infinite-craft/) using Gemini and DigitalOcean's Gradient AI that focuses on combining programming and technology terms to make other programming terms!
 
 # Key Points for Our Version of Infinite Craft!
 - [ ] Starting with 6 Base Elements
