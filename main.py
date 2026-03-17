@@ -1,11 +1,14 @@
 import logging
 import os
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 import google.genai as genai
 import dotenv
 import json
 import requests
+from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, create_engine, func, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
 from pydantic import BaseModel, Field
 
 dotenv.load_dotenv()
@@ -13,11 +16,93 @@ dotenv.load_dotenv()
 logger = logging.getLogger("uvicorn.error")
 client = genai.Client()
 app = FastAPI(title="Technic Craft API")
-cache = {}
+
+metadata = MetaData()
+combinations = Table(
+    "combinations",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("cache_key", String(512), unique=True, nullable=False),
+    Column("first", String(255), nullable=False),
+    Column("second", String(255), nullable=False),
+    Column("item", String(255), nullable=False),
+    Column("emoji", String(64), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+
+db_engine = None
 
 class CombineResult(BaseModel):
     item: str = Field(..., description="The result of combining the two elements")
     emoji: str = Field(..., description="An emoji representing the result")
+
+
+def normalize_pair(first: str, second: str) -> tuple[str, str]:
+    left, right = sorted([first, second], key=lambda value: value.casefold())
+    return left, right
+
+
+def make_cache_key(first: str, second: str) -> str:
+    left, right = normalize_pair(first, second)
+    return f"{left}+{right}"
+
+
+def initialize_database() -> None:
+    global db_engine
+
+    postgres_url = os.environ.get("DO_POSTGRES_URL")
+    if not postgres_url:
+        raise RuntimeError("Missing required environment variable DO_POSTGRES_URL")
+
+    db_engine = create_engine(postgres_url, pool_pre_ping=True)
+    with db_engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
+
+    metadata.create_all(db_engine)
+
+
+def get_cached_result(first: str, second: str) -> CombineResult | None:
+    if db_engine is None:
+        raise RuntimeError("Database engine is not initialized")
+
+    cache_key = make_cache_key(first, second)
+    query = select(combinations.c.item, combinations.c.emoji).where(combinations.c.cache_key == cache_key)
+
+    with db_engine.connect() as connection:
+        row = connection.execute(query).mappings().first()
+
+    if row is None:
+        return None
+
+    return CombineResult(item=row["item"], emoji=row["emoji"])
+
+
+def save_cached_result(first: str, second: str, result: CombineResult) -> None:
+    if db_engine is None:
+        raise RuntimeError("Database engine is not initialized")
+
+    normalized_first, normalized_second = normalize_pair(first, second)
+    cache_key = make_cache_key(first, second)
+
+    statement = pg_insert(combinations).values(
+        cache_key=cache_key,
+        first=normalized_first,
+        second=normalized_second,
+        item=result.item,
+        emoji=result.emoji,
+    )
+    statement = statement.on_conflict_do_update(
+        index_elements=[combinations.c.cache_key],
+        set_={
+            "item": result.item,
+            "emoji": result.emoji,
+            "updated_at": func.now(),
+        },
+    )
+
+    with db_engine.begin() as connection:
+        connection.execute(statement)
     
 def gemini_combine(first: str, second: str) -> CombineResult:
     COMBINE_PROMPT = """You are the game engine for a crafting game.
@@ -67,16 +152,32 @@ def digital_ocean_combine(first: str, second: str) -> CombineResult:
     return CombineResult.model_validate_json(result)
 
 
-@app.get("/combine")
+@app.on_event("startup")
+def on_startup() -> None:
+    try:
+        initialize_database()
+        logger.info("Postgres cache initialized successfully")
+    except Exception:
+        logger.exception("Failed to initialize Postgres cache")
+        raise
+
+
+@app.get("/api/combine")
 async def combine(first: str, second: str, engine: str = "gemini"):
     logger.info("Combining: %s + %s", first, second)
-    key = f"{first}+{second}"
-    if key in cache:
-        logger.info("Cache hit for: %s", key)
-        result = cache[key]
-    
+    cache_key = make_cache_key(first, second)
+
+    try:
+        cached_result = get_cached_result(first, second)
+    except Exception:
+        logger.exception("Database read failure for key: %s", cache_key)
+        raise HTTPException(status_code=500, detail="Database cache read failed")
+
+    if cached_result is not None:
+        logger.info("Cache hit for: %s", cache_key)
+        result = cached_result
     else:
-        logger.info("Generating result for: %s", key)
+        logger.info("Generating result for: %s", cache_key)
         if engine == "gemini":
             logger.info("Using Gemini engine")
             result = gemini_combine(first, second)
@@ -84,11 +185,16 @@ async def combine(first: str, second: str, engine: str = "gemini"):
             logger.info("Using Digital Ocean engine")
             result = digital_ocean_combine(first, second)
         else:
-            return {
-                "error": f"Unsupported engine: {engine}. Supported engines: gemini"
-            }, 400
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported engine: {engine}. Supported engines: gemini, digitalOcean",
+            )
 
-        cache[key] = result
+        try:
+            save_cached_result(first, second, result)
+        except Exception:
+            logger.exception("Database write failure for key: %s", cache_key)
+            raise HTTPException(status_code=500, detail="Database cache write failed")
     
     return {
         "first": first,
