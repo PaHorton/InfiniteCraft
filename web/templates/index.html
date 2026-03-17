@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Word Forge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Grotesk:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="canvas-panel">
+        <header class="panel-header">
+          <h1>Word Forge</h1>
+          <p>Drag words from the right onto the canvas. Drag one token over another to combine.</p>
+        </header>
+
+        <section id="canvas" class="canvas" aria-label="Main canvas" tabindex="0">
+          <div class="canvas-hint">Drop words here</div>
+        </section>
+      </main>
+
+      <aside class="word-bank-panel" aria-label="Word bank">
+        <h2>Word Bank</h2>
+        <p>Drag any word into the canvas.</p>
+        <div class="word-list" id="wordBank">
+          {% for word in words %}
+          <button class="word-chip" draggable="true" type="button" data-word="{{ word }}">{{ word }}</button>
+          {% endfor %}
+        </div>
+      </aside>
+    </div>
+
+    <template id="tokenTemplate">
+      <div class="word-token" draggable="false">
+        <span class="label"></span>
+      </div>
+    </template>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  </body>
+</html>

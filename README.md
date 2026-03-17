@@ -8,33 +8,44 @@ Required:
 - `DO_AGENT_KEY`: API token for DigitalOcean agent calls.
 - `DO_AGENT_URL`: Base URL for DigitalOcean agent calls.
 
-The API now stores combination results in Postgres, so cache survives app restarts.
-Combination keys are order-normalized, which means `A + B` and `B + A` map to the same cached row.
+The API now stores items and recipes in Postgres, so generated combinations survive app restarts.
+The `objects` table stores canonical items, and the `combinations` table stores normalized recipes.
+Combination recipes are order-normalized, which means `A + B` and `B + A` map to the same stored recipe.
+The six base objects are seeded automatically at startup: `int`, `float`, `double`, `char`, `bool`, and `void`.
+By default, `/api/combine` only accepts input names that already exist in the `objects` table and returns HTTP 400 for unknown inputs.
+Use `allow_unknown_inputs=true` only for testing when you want the API to create missing input objects before generation.
 If Postgres is unavailable or `DO_POSTGRES_URL` is missing, the API fails at startup.
 
+## API Notes
+
+- `GET /api/combine`: Combines two existing objects and caches the recipe in Postgres.
+- `GET /api/objects`: Returns all known objects in the database.
+- `GET /api/objects/{object_name}/recipes`: Returns every known recipe where the object appears as an input or as the result.
+- `POST /api/reset`: Clears all stored recipes and objects, then reseeds the six initial base objects.
+
 # Key Points for Our Version of Infinite Craft!
-- [ ] Starting with 6 Base Elements
-    - int
-    - float
-    - double
-    - char
-    - bool
-    - void
+- [x] Starting with 6 Base Elements
+    - [x] int
+    - [x] float
+    - [x] double
+    - [x] char
+    - [x] bool
+    - [x] void
 - [x] Has a cool theme to it (maybe coding related!)
 - [x] Combine two things into one new thing 
-- [ ] Cache pre-combined items for faster fetching
+- [x] Cache pre-combined items for faster fetching
 - [x] Use GenAI for building unknown combinations
 - [ ] Maybe provide a document link for newly combined things
 
 # Steps and Plans
-- [ ] Build out a back end that's capable of caching combos and calling GenAI for new combos
+- [x] Build out a back end that's capable of caching combos and calling GenAI for new combos
     - [x] Use FastAPI to quickly make the API
     - [x] For GenAI, take different approaches
         - [x] Google Gemini
             - [x] Use structured outputs to make our lives easier
         - [x] DigitalOcean's Gradient AI Agents
     - [x] API endpoint can specify an engine
-    - [x] Use Postgres for caching pre-calculated results
+    - [x] Use Postgres objects and combinations tables for persistent recipes
 - [ ] Build out a nice snappy front end that lets you drag elements together to create new elements
     - [ ] Identify libraries to move around objects
     - [ ] Link connection of two objects to a POST request

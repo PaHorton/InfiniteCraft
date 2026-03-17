@@ -1,0 +1,187 @@
+:root {
+  --bg: #f6f4ef;
+  --panel: #fff8e7;
+  --panel-strong: #ffe0b2;
+  --canvas: #fdfcf7;
+  --accent: #1b5e20;
+  --accent-2: #e65100;
+  --ink: #2a2420;
+  --line: #d5c6ae;
+  --shadow: 0 14px 35px rgba(81, 64, 43, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Outfit", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 15% 18%, rgba(255, 224, 178, 0.8), transparent 34%),
+    radial-gradient(circle at 85% 82%, rgba(255, 204, 128, 0.65), transparent 30%),
+    var(--bg);
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 1fr minmax(260px, 320px);
+  gap: 1rem;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+.canvas-panel,
+.word-bank-panel {
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.canvas-panel {
+  background: linear-gradient(180deg, #fffefb, var(--canvas));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 1rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel-header h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.panel-header p {
+  margin: 0.45rem 0 0;
+  max-width: 70ch;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+  margin: 0.9rem;
+  border: 2px dashed #d2b48c;
+  border-radius: 14px;
+  background:
+    linear-gradient(rgba(230, 220, 198, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 220, 198, 0.35) 1px, transparent 1px),
+    #fffcf4;
+  background-size: 28px 28px;
+  overflow: hidden;
+}
+
+.canvas.drag-over {
+  border-color: var(--accent);
+}
+
+.canvas-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0.45;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.word-bank-panel {
+  padding: 1rem;
+  background: linear-gradient(180deg, #fff2d9, var(--panel));
+  align-self: start;
+}
+
+.word-bank-panel h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.word-bank-panel p {
+  margin-top: 0.35rem;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.word-list {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.word-chip,
+.word-token {
+  border: 2px solid #bb9f79;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff4e0, #ffe2bc);
+  color: #513726;
+  font-weight: 700;
+  font-family: "Space Grotesk", sans-serif;
+}
+
+.word-chip {
+  padding: 0.45rem 0.8rem;
+  cursor: grab;
+}
+
+.word-chip:active {
+  cursor: grabbing;
+}
+
+.word-token {
+  position: absolute;
+  padding: 0.45rem 0.75rem;
+  box-shadow: 0 8px 16px rgba(80, 53, 20, 0.18);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.word-token.dragging {
+  cursor: grabbing;
+  border-color: var(--accent-2);
+  transform: scale(1.03);
+}
+
+.word-token.combined {
+  animation: pulse-combine 450ms ease;
+}
+
+@keyframes pulse-combine {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.2;
+  }
+  80% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .word-bank-panel {
+    order: -1;
+  }
+
+  .canvas {
+    min-height: 58vh;
+  }
+}
