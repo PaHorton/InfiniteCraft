@@ -75,9 +75,9 @@ def get_default_emoji(name: str) -> str:
 def initialize_database() -> None:
     global db_engine
 
-    postgres_url = os.environ.get("DO_POSTGRES_URL")
+    postgres_url = os.environ.get("DATABASE_URL")
     if not postgres_url:
-        raise RuntimeError("Missing required environment variable DO_POSTGRES_URL")
+        raise RuntimeError("Missing required environment variable DATABASE_URL")
 
     db_engine = create_engine(postgres_url, pool_pre_ping=True)
     with db_engine.connect() as connection:

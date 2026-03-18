@@ -39,7 +39,7 @@ cd web && FLASK_APP=app flask run --debug
 
 ### API service (`API/`)
 Required:
-- `DO_POSTGRES_URL`: Postgres connection string used for persistent combination caching.
+- `DATABASE_URL`: Postgres connection string used for persistent combination caching.
 - `DO_AGENT_KEY`: API token for DigitalOcean agent calls.
 - `DO_AGENT_URL`: Base URL for DigitalOcean agent calls.
 - `GEMINI_API_KEY`: Google Gemini API key (required when using the `gemini` engine).
@@ -53,7 +53,7 @@ Combination recipes are order-normalized, which means `A + B` and `B + A` map to
 The six base objects are seeded automatically at startup: `int`, `float`, `double`, `char`, `bool`, and `void`.
 By default, `/api/combine` only accepts input names that already exist in the `objects` table and returns HTTP 400 for unknown inputs.
 Use `allow_unknown_inputs=true` only for testing when you want the API to create missing input objects before generation.
-If Postgres is unavailable or `DO_POSTGRES_URL` is missing, the API fails at startup.
+If Postgres is unavailable or `DATABASE_URL` is missing, the API fails at startup.
 
 ## API Notes
 
