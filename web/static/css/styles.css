@@ -101,6 +101,10 @@ body {
   padding: 1rem;
   background: linear-gradient(180deg, #fff2d9, var(--panel));
   align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
 }
 
 .word-bank-panel h2 {
@@ -113,11 +117,39 @@ body {
   font-family: "Space Grotesk", sans-serif;
 }
 
+.error-message {
+  margin: 0.4rem 0 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #b23a1d;
+  border-radius: 10px;
+  background: #fff3eb;
+  color: #7c1c08;
+  font-size: 0.9rem;
+}
+
 .word-list {
   margin-top: 0.9rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+  align-content: flex-start;
+}
+
+.word-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.word-list::-webkit-scrollbar-track {
+  background: rgba(187, 159, 121, 0.18);
+  border-radius: 999px;
+}
+
+.word-list::-webkit-scrollbar-thumb {
+  background: rgba(81, 55, 38, 0.35);
+  border-radius: 999px;
 }
 
 .word-chip,
@@ -154,8 +186,32 @@ body {
   transform: scale(1.03);
 }
 
+.word-token.combining {
+  cursor: progress;
+  border-color: #0d47a1;
+  background: linear-gradient(180deg, #dff1ff, #b9ddff);
+  color: #123a63;
+  opacity: 0.8;
+  animation: combining-pulse 900ms ease-in-out infinite;
+}
+
 .word-token.combined {
   animation: pulse-combine 450ms ease;
+}
+
+@keyframes combining-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 8px 16px rgba(18, 58, 99, 0.18);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 8px rgba(80, 160, 255, 0.12);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 8px 16px rgba(18, 58, 99, 0.18);
+  }
 }
 
 @keyframes pulse-combine {
@@ -179,6 +235,7 @@ body {
 
   .word-bank-panel {
     order: -1;
+    max-height: 38vh;
   }
 
   .canvas {

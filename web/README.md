@@ -7,6 +7,11 @@ A small Flask web app with:
 
 ## Run locally
 
+This app expects your FastAPI backend to be running (default: `http://127.0.0.1:8000`).
+You can override the backend URL with:
+
+`BACKEND_BASE_URL=http://your-backend-host:8000`
+
 1. Create and activate your virtual environment (if not already active).
 2. Install dependencies:
 

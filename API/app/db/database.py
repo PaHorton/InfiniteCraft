@@ -1,4 +1,5 @@
 import os
+import unicodedata
 from typing import Any
 
 from fastapi import HTTPException
@@ -45,6 +46,22 @@ def normalize_name_pair(first: str, second: str) -> str:
     return f"{left}+{right}"
 
 
+def _is_emoji_or_modifier(character: str) -> bool:
+    return unicodedata.category(character) in {"So", "Sk", "Cf"}
+
+
+def normalize_object_name(name: str) -> str:
+    cleaned_name = " ".join(name.strip().split())
+
+    while cleaned_name and _is_emoji_or_modifier(cleaned_name[0]):
+        cleaned_name = cleaned_name[1:].lstrip()
+
+    while cleaned_name and _is_emoji_or_modifier(cleaned_name[-1]):
+        cleaned_name = cleaned_name[:-1].rstrip()
+
+    return cleaned_name
+
+
 def normalize_object_pair(first_object: dict[str, Any], second_object: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     if first_object["id"] <= second_object["id"]:
         return first_object, second_object
@@ -71,17 +88,31 @@ def initialize_database() -> None:
 
 
 def get_object_by_name(connection, name: str):
-    query = select(objects.c.id, objects.c.name, objects.c.emoji).where(objects.c.name == name)
+    normalized_name = normalize_object_name(name)
+    query = select(objects.c.id, objects.c.name, objects.c.emoji).where(objects.c.name == normalized_name)
+    return connection.execute(query).mappings().first()
+
+
+def get_object_by_canonical_name(connection, name: str):
+    normalized_name = normalize_object_name(name)
+    exact_match = get_object_by_name(connection, normalized_name)
+    if exact_match is not None:
+        return exact_match
+
+    query = select(objects.c.id, objects.c.name, objects.c.emoji).where(func.lower(objects.c.name) == normalized_name.casefold())
     return connection.execute(query).mappings().first()
 
 
 def ensure_object(connection, name: str, emoji: str, overwrite_emoji: bool = False):
-    statement = pg_insert(objects).values(name=name, emoji=emoji)
+    normalized_name = normalize_object_name(name)
+    normalized_emoji = emoji.strip() or get_default_emoji(normalized_name)
+
+    statement = pg_insert(objects).values(name=normalized_name, emoji=normalized_emoji)
     if overwrite_emoji:
         statement = statement.on_conflict_do_update(
             index_elements=[objects.c.name],
             set_={
-                "emoji": emoji,
+                "emoji": normalized_emoji,
                 "updated_at": func.now(),
             },
         )
@@ -89,9 +120,9 @@ def ensure_object(connection, name: str, emoji: str, overwrite_emoji: bool = Fal
         statement = statement.on_conflict_do_nothing(index_elements=[objects.c.name])
 
     connection.execute(statement)
-    stored_object = get_object_by_name(connection, name)
+    stored_object = get_object_by_name(connection, normalized_name)
     if stored_object is None:
-        raise RuntimeError(f"Failed to load object after upsert: {name}")
+        raise RuntimeError(f"Failed to load object after upsert: {normalized_name}")
 
     return stored_object
 
@@ -153,7 +184,7 @@ def get_combination_result(connection, first_object, second_object) -> CombineRe
     result_objects = objects.alias("result_objects")
     query = (
         select(
-            result_objects.c.name.label("item"),
+            result_objects.c.name.label("name"),
             result_objects.c.emoji.label("emoji"),
         )
         .select_from(
@@ -170,7 +201,7 @@ def get_combination_result(connection, first_object, second_object) -> CombineRe
     if row is None:
         return None
 
-    return CombineResult(item=row["item"], emoji=row["emoji"])
+    return CombineResult(name=row["name"], emoji=row["emoji"])
 
 
 def lookup_combination(first: str, second: str, allow_unknown_inputs: bool) -> CombineResult | None:
@@ -188,7 +219,7 @@ def list_all_objects():
             objects.c.created_at,
             objects.c.updated_at,
         )
-        .order_by(objects.c.name.asc())
+        .order_by(objects.c.id.asc())
     )
 
     with get_database_engine().connect() as connection:
@@ -298,12 +329,14 @@ def persist_combination_result(first: str, second: str, generated_result: Combin
     with get_database_engine().begin() as connection:
         first_object, second_object = resolve_input_objects(connection, first, second, allow_unknown_inputs=False)
         left_object, right_object = normalize_object_pair(first_object, second_object)
-        result_object = ensure_object(
-            connection,
-            generated_result.item,
-            generated_result.emoji,
-            overwrite_emoji=True,
-        )
+        result_object = get_object_by_canonical_name(connection, generated_result.name)
+        if result_object is None:
+            result_object = ensure_object(
+                connection,
+                generated_result.name,
+                generated_result.emoji,
+                overwrite_emoji=False,
+            )
 
         statement = pg_insert(combinations).values(
             first_object_id=left_object["id"],

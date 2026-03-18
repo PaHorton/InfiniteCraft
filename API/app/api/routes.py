@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 @router.get("/api/combine")
-async def combine(first: str, second: str, engine: str = "gemini", allow_unknown_inputs: bool = False):
+async def combine(first: str, second: str, engine: str = "digitalOcean", allow_unknown_inputs: bool = False):
     logger.info("Combining: %s + %s", first, second)
     pair_label = normalize_name_pair(first, second)
 

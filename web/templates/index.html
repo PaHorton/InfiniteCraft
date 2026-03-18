@@ -28,9 +28,20 @@
       <aside class="word-bank-panel" aria-label="Word bank">
         <h2>Word Bank</h2>
         <p>Drag any word into the canvas.</p>
+        {% if backend_error %}
+        <p class="error-message">Could not load words from backend: {{ backend_error }}</p>
+        {% endif %}
         <div class="word-list" id="wordBank">
-          {% for word in words %}
-          <button class="word-chip" draggable="true" type="button" data-word="{{ word }}">{{ word }}</button>
+          {% for obj in objects %}
+          <button
+            class="word-chip"
+            draggable="true"
+            type="button"
+            data-word="{{ obj.name }}"
+            data-emoji="{{ obj.emoji }}"
+          >
+            {% if obj.emoji %}{{ obj.emoji }} {% endif %}{{ obj.name }}
+          </button>
           {% endfor %}
         </div>
       </aside>

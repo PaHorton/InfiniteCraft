@@ -46,7 +46,17 @@ If Postgres is unavailable or `DO_POSTGRES_URL` is missing, the API fails at sta
         - [x] DigitalOcean's Gradient AI Agents
     - [x] API endpoint can specify an engine
     - [x] Use Postgres objects and combinations tables for persistent recipes
-- [ ] Build out a nice snappy front end that lets you drag elements together to create new elements
-    - [ ] Identify libraries to move around objects
-    - [ ] Link connection of two objects to a POST request
+- [x] Build out a nice snappy front end that lets you drag elements together to create new elements
+    - [x] Identify libraries to move around objects
+    - [x] Link connection of two objects to a POST request
 - [ ] Host it on DigitalOcean so that all y'all can play it!
+
+
+# Updates
+- [x] When clicking items in the word bank, add them to the canvas so I don't have to drag them
+- [x] While waiting for the API, the two words that are to be combined should indicate they're combining. Maybe change their color to show loading
+- [x] Fix issue with LLM providing emojis in the word
+- [x] Add emojis to the little objects on the front end
+- [x] If object already exists after a combination, do not add a new entry, instead pull the emoji and object from the previous entry to avoid duplicates.
+- [x] Order word bank by time created, not alphabetically
+- [x] Make the word bank a scrollable section so that the page doesn't expand forever

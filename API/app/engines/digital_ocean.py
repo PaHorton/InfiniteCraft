@@ -34,4 +34,9 @@ def digital_ocean_combine(first: str, second: str) -> CombineResult:
         raise RuntimeError(f"DO API error: {response.status_code} - {response.text}")
 
     result = response.json()["choices"][0]["message"]["content"]
-    return CombineResult.model_validate_json(result)
+    try: 
+        result_json = CombineResult.model_validate_json(result)
+        return result_json
+    except Exception as exc:
+        logger.error("Failed to parse DO API response: %s", result)
+        raise RuntimeError("Failed to parse DO API response") from exc
