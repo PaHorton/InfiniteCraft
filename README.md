@@ -1,12 +1,44 @@
 # Stream Idea
 Create a clone of [Infinite Craft](https://neal.fun/infinite-craft/) using Gemini and DigitalOcean's Gradient AI that focuses on combining programming and technology terms to make other programming terms!
 
+## Deploying to DigitalOcean App Platform
+
+The repo ships with a `.do/app.yaml` App Spec that defines both services. Steps:
+
+1. **Push this repo to GitHub** (make sure `.env` is git-ignored — it already is).
+2. **Fill in your secrets** in `.do/app.yaml` (replace every `REPLACE_WITH_…` value), or set them via the DigitalOcean dashboard after the first deploy.
+3. In the [DigitalOcean App Platform console](https://cloud.digitalocean.com/apps), click **Create App → From GitHub**.
+4. Select your repo. DigitalOcean will auto-detect `.do/app.yaml` and pre-fill the configuration.
+5. Review and **Deploy**.
+
+The `web` service's `BACKEND_BASE_URL` is wired to `${api.PRIVATE_URL}` in the spec, so it automatically talks to the `api` service over the internal network — no manual URL copying needed.
+
+### Local development
+
+```bash
+# API (from repo root)
+cd API
+cp .env.example .env   # then fill in real values
+pip install -r requirements.txt
+uvicorn main:app --reload
+
+# Web (separate terminal)
+cd web
+pip install -r requirements.txt
+BACKEND_BASE_URL=http://127.0.0.1:8000 flask --app app run --debug
+```
+
 ## Environment Variables
 
+### API service (`API/`)
 Required:
 - `DO_POSTGRES_URL`: Postgres connection string used for persistent combination caching.
 - `DO_AGENT_KEY`: API token for DigitalOcean agent calls.
 - `DO_AGENT_URL`: Base URL for DigitalOcean agent calls.
+- `GEMINI_API_KEY`: Google Gemini API key (required when using the `gemini` engine).
+
+### Web service (`web/`)
+- `BACKEND_BASE_URL`: Full base URL of the API service (default: `http://127.0.0.1:8000`).
 
 The API now stores items and recipes in Postgres, so generated combinations survive app restarts.
 The `objects` table stores canonical items, and the `combinations` table stores normalized recipes.

@@ -1,0 +1,35 @@
+name: infinite-craft
+
+services:
+  - name: api
+    source_dir: /API
+    environment_slug: python
+    run_command: uvicorn main:app --host 0.0.0.0 --port $PORT
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - key: DO_POSTGRES_URL
+        scope: RUN_TIME
+        value: "REPLACE_WITH_YOUR_POSTGRES_URL"
+      - key: DO_AGENT_KEY
+        scope: RUN_TIME
+        value: "REPLACE_WITH_YOUR_DO_AGENT_KEY"
+      - key: DO_AGENT_URL
+        scope: RUN_TIME
+        value: "REPLACE_WITH_YOUR_DO_AGENT_URL"
+      - key: GEMINI_API_KEY
+        scope: RUN_TIME
+        value: "REPLACE_WITH_YOUR_GEMINI_API_KEY"
+
+  - name: web
+    source_dir: /web
+    environment_slug: python
+    run_command: gunicorn app:app --bind 0.0.0.0:$PORT
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    envs:
+      - key: BACKEND_BASE_URL
+        scope: RUN_TIME
+        value: ${api.PRIVATE_URL}
