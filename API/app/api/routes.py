@@ -10,12 +10,12 @@ from app.db.database import (
     reset_database,
 )
 from app.engines import generate_combination
+from app.schemas import CombineBodyRequest
 
 router = APIRouter()
 
 
-@router.get("/api/combine")
-async def combine(first: str, second: str, engine: str = "digitalOcean", allow_unknown_inputs: bool = False):
+async def _do_combine(first: str, second: str, engine: str, allow_unknown_inputs: bool):
     logger.info("Combining: %s + %s", first, second)
     pair_label = normalize_name_pair(first, second)
 
@@ -51,6 +51,17 @@ async def combine(first: str, second: str, engine: str = "digitalOcean", allow_u
         "second": second,
         "result": result,
     }
+
+
+@router.get("/api/combine")
+async def combine(first: str, second: str, engine: str = "digitalOcean", allow_unknown_inputs: bool = False):
+    return await _do_combine(first, second, engine, allow_unknown_inputs)
+
+
+@router.post("/api/combine")
+async def combine_body(req: CombineBodyRequest, engine: str = "digitalOcean"):
+    """Browser-friendly JSON body endpoint used by the web UI."""
+    return await _do_combine(req.first, req.second, engine, allow_unknown_inputs=False)
 
 
 @router.get("/api/objects")

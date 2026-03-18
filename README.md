@@ -3,29 +3,36 @@ Create a clone of [Infinite Craft](https://neal.fun/infinite-craft/) using Gemin
 
 ## Deploying to DigitalOcean App Platform
 
-The repo ships with a `.do/app.yaml` App Spec that defines both services. Steps:
+The repo ships with a `.do/app.yaml` App Spec that defines a **single combined service** — one droplet runs both the web UI and the API.
 
+How it works:
+- `server.py` (repo root) is the unified entry point: it starts FastAPI, then mounts the Flask web UI at `/` via Starlette's `WSGIMiddleware`.
+- All `GET /api/*` and `POST /api/combine` requests are handled by FastAPI.
+- `GET /` (the game page) is handled by Flask, which calls the database layer directly (no internal HTTP hops).
+
+Steps to deploy:
 1. **Push this repo to GitHub** (make sure `.env` is git-ignored — it already is).
 2. **Fill in your secrets** in `.do/app.yaml` (replace every `REPLACE_WITH_…` value), or set them via the DigitalOcean dashboard after the first deploy.
 3. In the [DigitalOcean App Platform console](https://cloud.digitalocean.com/apps), click **Create App → From GitHub**.
 4. Select your repo. DigitalOcean will auto-detect `.do/app.yaml` and pre-fill the configuration.
 5. Review and **Deploy**.
 
-The `web` service's `BACKEND_BASE_URL` is wired to `${api.PRIVATE_URL}` in the spec, so it automatically talks to the `api` service over the internal network — no manual URL copying needed.
-
 ### Local development
 
 ```bash
-# API (from repo root)
-cd API
-cp .env.example .env   # then fill in real values
+# From repo root
 pip install -r requirements.txt
-uvicorn main:app --reload
+cp API/.env.example API/.env   # then fill in real values
 
-# Web (separate terminal)
-cd web
-pip install -r requirements.txt
-BACKEND_BASE_URL=http://127.0.0.1:8000 flask --app app run --debug
+# Run the combined server
+uvicorn server:app --reload
+
+# Or run them separately during development:
+# API only (from API/)
+cd API && uvicorn main:app --reload
+
+# Web only (from web/) — needs API running
+cd web && FLASK_APP=app flask run --debug
 ```
 
 ## Environment Variables
